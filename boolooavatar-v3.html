@@ -40,7 +40,7 @@ select{font:inherit;background:var(--cd);color:var(--tx);border:1px solid var(--
 input.ln{width:130px;font:inherit;padding:2px 6px;background:var(--cd);color:var(--tx);border:1px solid var(--bd);border-radius:8px}
 </style></head><body><main>
 <div id="stage"><div id="bob"><div id="av"><img id="im" alt=""><video id="vd" muted playsinline></video><canvas id="kc"></canvas></div></div><div id="ov"></div><p id="ph">برای شروع فایل اضافه کنید</p><div id="badge">—</div></div>
-<div class="bar"><button id="lg">EN</button><button id="mic">🎤 روشن کردن میکروفون</button><button id="cl">🧼 فقط اواتار (H)</button><button id="fs">⛶ تمام‌صفحه (F)</button><button id="pl">🎮 حالت بازی (P)</button><label class="row">پس‌زمینه <input type="color" id="bg" value="#00b140"></label><label class="btn">🖼️ تصویر پس‌زمینه<input type="file" id="bgf" accept="image/*" hidden></label><button id="bgx">✕</button></div>
+<div class="bar"><button id="lg">EN</button><button id="mic">🎤 روشن کردن میکروفون</button><button id="cl">🧼 فقط اواتار (H)</button><button id="fs">⛶ تمام‌صفحه (F)</button><button id="pl">🎮 حالت بازی (P)</button><label class="row">پس‌زمینه <input type="color" id="bg" value="#00b140"></label><label class="btn">🖼️ تصویر پس‌زمینه<input type="file" id="bgf" accept="image/*" hidden></label><button id="bgx">✕</button><label class="row"><input type="checkbox" id="bgon" checked> نمایش تصویر پس‌زمینه</label></div>
 <div class="bar" id="cb"></div>
 <section class="card"><div class="meter"><i id="lv"></i></div>
 <label>آستانه حرف زدن <input type="range" id="tk" min="1" max="100" value="30"></label>
@@ -178,7 +178,7 @@ function render(){
 $('pl').onclick=()=>{playing=!playing;$('pl').classList.toggle('on',playing);try{localStorage.setItem('play',playing?'1':'0')}catch(e){}};
 try{if(localStorage.getItem('play')==='1')$('pl').click()}catch(e){}
 /* ---- hotkeys ---- */
-const HK_DEF={play:'KeyP',clean:'KeyH',full:'KeyF',thanks:'KeyG',brb:'KeyB'};
+const HK_DEF={play:'KeyP',clean:'KeyH',full:'KeyF',thanks:'KeyG',brb:'KeyB',bg:'KeyN',mic:'KeyM'};
 CKEYS.forEach((k,i)=>HK_DEF['c'+i]='Key'+'QWERTYUIOL'[i]);
 let HK={...HK_DEF},hkCap=null;
 try{Object.assign(HK,JSON.parse(localStorage.getItem('hk')||'{}'))}catch(e){}
@@ -189,8 +189,8 @@ function toggleFull(){try{if(document.fullscreenElement)document.exitFullscreen(
 $('fs').onclick=toggleFull;
 function hkRun(a){
   if(a==='play')$('pl').click();else if(a==='clean')setClean(!isClean());else if(a==='full')toggleFull();
-  else if(a==='thanks')thanks();else if(a==='brb')toggleBrb();else if(a[0]==='c')playClip(+a.slice(1))}
-function hkAct(){return [['play','حالت بازی'],['clean','فقط اواتار'],['full','تمام‌صفحه'],['thanks','Thank you'],['brb','BRB'],...CN.map((n,i)=>['c'+i,n])]}
+  else if(a==='thanks')thanks();else if(a==='brb')toggleBrb();else if(a==='bg')$('bgon').click();else if(a==='mic')$('mic').click();else if(a[0]==='c')playClip(+a.slice(1))}
+function hkAct(){return [['play','حالت بازی'],['clean','فقط اواتار'],['full','تمام‌صفحه'],['thanks','Thank you'],['brb','BRB'],['bg','نمایش تصویر پس‌زمینه'],['mic','میکروفون'],...CN.map((n,i)=>['c'+i,n])]}
 function buildCb(){const el=$('cb');el.innerHTML='';
   const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;el.append(b)};
   add('💖 Thank you ['+hkName(HK.thanks)+']',thanks);add('😴 BRB ['+hkName(HK.brb)+']',toggleBrb);
@@ -222,8 +222,11 @@ try{const v=localStorage.getItem('bgc');if(v){$('bg').value=v;stage.style.backgr
 try{if(localStorage.getItem('bounce')==='0')$('bc').checked=false}catch(e){}
 $('bc').onchange=()=>{try{localStorage.setItem('bounce',$('bc').checked?'1':'0')}catch(e){}};
 ['tk','sc'].forEach(id=>{try{const v=localStorage.getItem('sl_'+id);if(v)$(id).value=v}catch(e){}$(id).oninput=()=>{try{localStorage.setItem('sl_'+id,$(id).value)}catch(e){}}});
-function setBg(u){stage.style.backgroundImage=u?`url(${u})`:'';stage.style.backgroundSize='cover';stage.style.backgroundPosition='center'}
-$('bgf').onchange=e=>{const f=e.target.files[0];if(!f)return;setBg(URL.createObjectURL(f));dbPut({id:'bgimg',k:'bgimg',blob:f,t:Date.now()})};
+let bgUrl='',BGON=ls('bgon',true);
+function applyBg(){stage.style.backgroundImage=(bgUrl&&BGON)?`url(${bgUrl})`:'';stage.style.backgroundSize='cover';stage.style.backgroundPosition='center';$('bgon').checked=BGON}
+function setBg(u){bgUrl=u;applyBg()}
+$('bgon').onchange=()=>{BGON=$('bgon').checked;lsSet('bgon',BGON);applyBg()};
+$('bgf').onchange=e=>{const f=e.target.files[0];if(!f)return;BGON=true;lsSet('bgon',true);setBg(URL.createObjectURL(f));dbPut({id:'bgimg',k:'bgimg',blob:f,t:Date.now()})};
 $('bgx').onclick=()=>{setBg('');dbDel('bgimg')};
 /* ---- avatar layout controls ---- */
 function avUI(){$('as').value=AV.s;$('ax').value=AV.x;$('ay').value=AV.y;$('mi').checked=!!AV.m}
@@ -266,13 +269,24 @@ $('kon').checked=KC.on;$('kcol').value=KC.c;$('ksim').value=KC.sim;$('ksmo').val
 $('kon').onchange=()=>{KC.on=$('kon').checked;applyKey()};
 ['kcol','ksim','ksmo'].forEach(id=>$(id).oninput=()=>{KC.c=$('kcol').value;KC.sim=+$('ksim').value;KC.smo=+$('ksmo').value;applyKey()});
 /* ---- microphone ---- */
-$('mic').onclick=async()=>{
+let micStream=null,micBusy=false;
+async function micOn(){
+  if(micBusy)return;micBusy=true;
   try{
     const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
-    const ac=new AudioContext(),src=ac.createMediaStreamSource(st);analyser=ac.createAnalyser();analyser.fftSize=1024;
-    src.connect(analyser);buf=new Uint8Array(analyser.fftSize);$('mic').textContent='🎤 میکروفون روشنه';$('mic').classList.add('on');window._ac=ac;window._autoMic=false;try{localStorage.setItem('mic','1')}catch(e){}
+    micStream=st;const ac=new AudioContext(),src=ac.createMediaStreamSource(st);analyser=ac.createAnalyser();analyser.fftSize=1024;
+    src.connect(analyser);buf=new Uint8Array(analyser.fftSize);
+    $('mic').textContent='🎤 میکروفون روشنه (کلیک برای خاموش)';$('mic').classList.add('on');window._ac=ac;window._autoMic=false;try{localStorage.setItem('mic','1')}catch(e){}
   }catch(e){if(!window._autoMic)alert('دسترسی به میکروفون ممکن نشد. اجازه دسترسی رو بررسی کنید.');window._autoMic=false}
-};
+  micBusy=false;
+}
+function micOff(){
+  if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}
+  if(window._ac){window._ac.close().catch(()=>{});window._ac=null}
+  analyser=null;buf=null;$('mic').textContent='🎤 روشن کردن میکروفون';$('mic').classList.remove('on');
+  try{localStorage.setItem('mic','0')}catch(e){}
+}
+$('mic').onclick=()=>analyser?micOff():micOn();
 addEventListener('pointerdown',()=>{if(window._ac&&window._ac.state==='suspended')window._ac.resume().catch(()=>{})});
 try{if(localStorage.getItem('mic')==='1'){window._autoMic=true;$('mic').click()}}catch(e){}
 function frame(){
@@ -306,7 +320,7 @@ stage.onclick=()=>{if(isClean()&&!analyser)$('mic').click()};
 addEventListener('hashchange',()=>setClean(location.hash==='#clean'));
 if(location.hash==='#clean')setClean(true);
 /* ---- remote control ---- */
-function doMsg(m){if(m.t==='clip')playClip(m.i);else if(m.t==='sp')(m.k==='brb'?toggleBrb:thanks)();else if(m.t==='play')$('pl').click()}
+function doMsg(m){if(m.t==='clip')playClip(m.i);else if(m.t==='sp')(m.k==='brb'?toggleBrb:thanks)();else if(m.t==='play')$('pl').click();else if(m.t==='bg')$('bgon').click();else if(m.t==='mic')$('mic').click()}
 try{new BroadcastChannel('salavatar').onmessage=e=>doMsg(e.data)}catch(e){}
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 let mqs=[],room='',hbT=0;const seen=new Set();
@@ -378,7 +392,7 @@ const I18N=[
 ['چیدمان اواتار','Avatar layout'],['پایین چپ','Bottom left'],['پایین راست','Bottom right'],['بالا چپ','Top left'],['بالا راست','Top right'],['وسط','Center'],
 ['آینه (Mirror)','Mirror'],['اندازه کلیپ (۰ = مثل اواتار)','Size (0 = same as avatar)'],['اندازه','Size'],['افقی','Horizontal'],['عمودی','Vertical'],
 ['کروما کی داخل صفحه','In-page chroma key'],['حذف رنگ سبز اواتار (تصویر پس‌زمینه دیده می‌شه)','Remove the avatar green (background image shows through)'],
-['رنگ کلید','Key color'],['شباهت','Similarity'],['نرمی','Smoothness']
+['نمایش تصویر پس‌زمینه','Show background image'],['کلیک برای خاموش','click to turn off'],['میکروفون','Microphone'],['رنگ کلید','Key color'],['شباهت','Similarity'],['نرمی','Smoothness']
 ];
 const nz=s=>s.replace(/\u200c/g,'');
 const DICT=I18N.map(([a,b])=>[nz(a),b]).sort((x,y)=>y[0].length-x[0].length);

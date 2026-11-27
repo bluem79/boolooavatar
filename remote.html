@@ -57,6 +57,8 @@ function send(m){
 function draw(){
   $('gs').innerHTML='';$('gc').innerHTML='';
   [['💖 Thank you','thanks'],['😴 BRB','brb']].forEach(([t,k])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>send({t:'sp',k});$('gs').append(b)});
+  {const b=document.createElement('button');b.textContent='🖼️ پس‌زمینه';b.onclick=()=>send({t:'bg'});$('gs').append(b)}
+  {const b=document.createElement('button');b.textContent='🎤 میکروفون';b.onclick=()=>send({t:'mic'});$('gs').append(b)}
   C.forEach((x,i)=>{const b=document.createElement('button');b.textContent='🎬 '+x;b.onclick=()=>send({t:'clip',i});$('gc').append(b)});
 }
 function save(){try{localStorage.setItem('rcl',JSON.stringify(C))}catch(e){}draw()}
@@ -98,7 +100,7 @@ const I18N=[
 ['به سرور وصلم ولی صفحه اصلی پیدا نشد (کد اتاق یکی باشه و صفحه اصلی باز و متصل باشه)','Connected to the server but the main page was not found (use the same room code and keep the main page open and connected)'],
 ['به کامپیوتر وصلم ولی صفحه اصلی باز نیست','Connected to the computer but the main page is not open'],
 ['به کامپیوتر وصل نیستم','Not connected to the computer'],['هنوز به سرور وصل نیستم','Not connected to the server yet'],
-['ارسال شد','Sent'],['خطا','Error'],['ریموت','Remote']
+['ارسال شد','Sent'],['خطا','Error'],['ریموت','Remote'],['میکروفون','Microphone'],['پس‌زمینه','Background']
 ];
 const nz=s=>s.replace(/\u200c/g,'');
 const DICT=I18N.map(([a,b])=>[nz(a),b]).sort((x,y)=>y[0].length-x[0].length);
