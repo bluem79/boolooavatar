@@ -76,7 +76,7 @@ public class BServer
             {
                 string q;
                 if ((q = c.Request.QueryString["clip"]) != null) Broadcast("{\"t\":\"clip\",\"i\":" + Idx(q) + "}");
-                else if ((q = c.Request.QueryString["emoji"]) != null) Broadcast("{\"t\":\"react\",\"i\":" + Idx(q) + "}");
+                else if ((q = c.Request.QueryString["sp"]) != null) Broadcast("{\"t\":\"sp\",\"k\":\"" + (q == "brb" ? "brb" : "thanks") + "\"}");
                 else if (c.Request.QueryString["play"] != null) Broadcast("{\"t\":\"play\"}");
                 Text(c, "ok", 200);
                 return;
@@ -140,7 +140,7 @@ public class BServer
         if (!int.TryParse(s, out n)) n = 1;
         n = n - 1;
         if (n < 0) n = 0;
-        if (n > 4) n = 4;
+        if (n > 9) n = 9;
         return n;
     }
 

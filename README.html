@@ -65,16 +65,17 @@ nav a{color:var(--ac);margin-inline-end:14px}
 </ol>
 <p class="note">Alternative: use a <b>Browser Source</b> with the address <code>https://YOURNAME.github.io/boolooavatar/boolooavatar-v3.html?room=YOURCODE#clean</code>. OBS stores files separately from Chrome, so upload your avatar files again inside OBS (right-click the source → <b>Interact</b>). Click once on the avatar in Interact to enable the microphone.</p>
 
-<h2>Reactions</h2>
+<h2>Reactions, Thank you, BRB, layout and chroma key</h2>
 <ul>
-<li><b>Emoji reactions</b> (keys 1–5): floating emoji or a small custom image, with an optional sound. Edit them in the custom reactions box.</li>
-<li><b>Clip reactions</b> (keys Q W E R T): up to 5 images or videos per reaction that replace the avatar for a moment, then return. Use the same size and background as your avatar files. The video's own audio is muted.</li>
+<li><b>10 clip reactions</b> (default keys Q W E R T Y U I O L): up to 5 images or videos each. One plays in place of the avatar, then the avatar returns. Each reaction has a name, an optional sound, and a size and position (size 0 = same as the avatar, bigger values make it larger than the avatar).</li>
+<li><b>Thank you</b> (key G) plays once and returns. <b>BRB</b> (key B) stays until you press it again. Both accept images/videos and their own sound.</li>
+<li><b>Avatar layout</b>: size, horizontal and vertical position, bottom-left / center / bottom-right presets, and mirror.</li>
+<li><b>In-page chroma key</b>: removes the green inside the page, so an uploaded background image shows through. Turn it on, pick the green of your videos, and adjust Similarity and Smoothness. You then do not need a Chroma Key filter in OBS. It uses the graphics card (WebGL).</li>
 </ul>
-
 <h2>Keyboard shortcuts</h2>
 <p class="note">All keys can be changed in the <b>Hotkeys</b> box on the page (click a button, then press the new key). <code>F</code> toggles fullscreen. Hotkeys only work while the browser window is focused. To capture the avatar in OBS without browser bars, start Chrome in app mode: <code>chrome.exe --app=http://localhost:8765/#clean</code> (or your own address), then use Window Capture. The microphone is only analysed for volume. Its sound is never played back by the page.</p>
 <ul>
-<li><code>P</code> playing mode · <code>H</code> avatar-only mode · <code>1</code>–<code>5</code> emoji reactions · <code>Q W E R T</code> clip reactions</li>
+<li><code>P</code> playing mode · <code>H</code> avatar-only · <code>F</code> fullscreen · <code>G</code> Thank you · <code>B</code> BRB · <code>Q W E R T Y U I O L</code> clip reactions (all changeable)</li>
 </ul>
 
 <h2>Option B: Local mode (no limits, no internet relay)</h2>
@@ -88,7 +89,7 @@ nav a{color:var(--ac);margin-inline-end:14px}
 <li>No room code is needed in this mode. The status text says <b>Connected (local)</b>. Upload your avatar files again once, because this address has its own storage.</li>
 </ol>
 <h2>Kick channel points (local mode)</h2>
-<p>With the local server running, any tool can trigger the avatar by opening a link on your PC: <code>http://localhost:8765/trigger?clip=1</code> plays clip reaction 1 (use 1–5). <code>?emoji=1</code> triggers emoji reaction 1 and <code>?play=1</code> toggles playing mode. A free tool like Streamer.bot can call this link when a viewer redeems a Kick channel point reward:</p>
+<p>With the local server running, any tool can trigger the avatar by opening a link on your PC: <code>http://localhost:8765/trigger?clip=1</code> plays clip reaction 1 (use 1–10). <code>?sp=thanks</code> and <code>?sp=brb</code> trigger Thank you and BRB, and <code>?play=1</code> toggles playing mode. A free tool like Streamer.bot can call this link when a viewer redeems a Kick channel point reward:</p>
 <ol>
 <li>Create a reward in your Kick dashboard (for example "Rock hits me") and upload the rock video in the matching Clip slot of the avatar page.</li>
 <li>Install Streamer.bot and sign in to your Kick account inside it.</li>
@@ -158,16 +159,17 @@ nav a{color:var(--ac);margin-inline-end:14px}
 </ol>
 <p class="note">راه جایگزین: <b>Browser Source</b> با این آدرس: <code>https://YOURNAME.github.io/boolooavatar/boolooavatar-v3.html?room=YOURCODE#clean</code>. فایل‌های OBS جدا از کروم ذخیره می‌شن، پس فایل‌های اواتار رو دوباره داخل خود OBS آپلود کنید (راست‌کلیک روی سورس ← <b>Interact</b>). برای روشن شدن میکروفون، توی Interact یه بار روی اواتار کلیک کنید.</p>
 
-<h2>ریکشن‌ها</h2>
+<h2>ریکشن‌ها، Thank you، BRB، چیدمان و کروما کی</h2>
 <ul>
-<li><b>ریکشن‌های ایموجی</b> (کلیدهای ۱ تا ۵): ایموجی شناور یا یه تصویر کوچیک سفارشی، با صدای اختیاری. توی بخش ریکشن‌های سفارشی ویرایششون کنید.</li>
-<li><b>ریکشن‌های کلیپ</b> (کلیدهای Q W E R T): برای هر ریکشن تا ۵ تصویر یا ویدیو که یه لحظه جای اواتار میان و بعد برمی‌گردن. اندازه و پس‌زمینه‌شون رو مثل فایل‌های اواتارتون بگیرید. صدای خود ویدیو بی‌صداست.</li>
+<li><b>۱۰ ریکشن کلیپ</b> (کلیدهای پیش‌فرض Q W E R T Y U I O L): برای هر کدوم تا ۵ تصویر یا ویدیو. یکی‌شون جای اواتار پخش می‌شه و بعد اواتار برمی‌گرده. هر ریکشن اسم، صدای اختیاری و اندازه و جای خودش رو داره (اندازه ۰ یعنی مثل اواتار، عددهای بزرگ‌تر یعنی بزرگ‌تر از اواتار).</li>
+<li><b>Thank you</b> (کلید G) یه بار پخش می‌شه و برمی‌گرده. <b>BRB</b> (کلید B) تا وقتی دوباره نزنید می‌مونه. هر دو تصویر یا ویدیو و صدای مخصوص خودشون رو دارن.</li>
+<li><b>چیدمان اواتار</b>: اندازه، جای افقی و عمودی، دکمه‌های پایین چپ، وسط و پایین راست، و آینه.</li>
+<li><b>کروما کی داخل صفحه</b>: رنگ سبز رو داخل خود صفحه حذف می‌کنه تا تصویر پس‌زمینه دیده بشه. روشنش کنید، سبز ویدیوهاتون رو انتخاب کنید و «شباهت» و «نرمی» رو تنظیم کنید. دیگه فیلتر Chroma Key توی OBS لازم نیست. از کارت گرافیک (WebGL) استفاده می‌کنه.</li>
 </ul>
-
 <h2>کلیدهای میانبر</h2>
 <p class="note">همه کلیدها رو می‌تونید از بخش <b>کلیدهای میانبر</b> توی صفحه عوض کنید (روی دکمه کلیک کنید و کلید جدید رو بزنید). کلید <code>F</code> تمام‌صفحه رو روشن و خاموش می‌کنه. میانبرها فقط وقتی کار می‌کنن که پنجره مرورگر فوکوس داشته باشه. برای گرفتن اواتار توی OBS بدون نوار مرورگر، کروم رو با حالت اپ اجرا کنید: <code>chrome.exe --app=http://localhost:8765/#clean</code> (یا آدرس خودتون) و بعد Window Capture بزنید. میکروفون فقط برای تشخیص بلندی صدا تحلیل می‌شه و صداش هیچ‌وقت پخش نمی‌شه.</p>
 <ul>
-<li><code>P</code> حالت بازی · <code>H</code> حالت فقط اواتار · <code>1</code> تا <code>5</code> ریکشن ایموجی · <code>Q W E R T</code> ریکشن کلیپ</li>
+<li><code>P</code> حالت بازی · <code>H</code> فقط اواتار · <code>F</code> تمام‌صفحه · <code>G</code> Thank you · <code>B</code> BRB · <code>Q W E R T Y U I O L</code> ریکشن‌های کلیپ (همه قابل تغییرن)</li>
 </ul>
 
 <h2>روش B: حالت محلی (بدون هیچ محدودیتی)</h2>
@@ -181,7 +183,7 @@ nav a{color:var(--ac);margin-inline-end:14px}
 <li>توی این حالت کد اتاق لازم نیست و وضعیت «متصل محلی ✓» رو نشون می‌ده. فایل‌های اواتار رو یه بار دوباره آپلود کنید، چون این آدرس حافظه جداگانه داره.</li>
 </ol>
 <h2>پوینت‌های کانال Kick (حالت محلی)</h2>
-<p>وقتی سرور محلی روشنه، هر ابزاری می‌تونه با باز کردن یه لینک روی کامپیوتر خودتون اواتار رو اجرا کنه: <code>http://localhost:8765/trigger?clip=1</code> کلیپ ریکشن ۱ رو پخش می‌کنه (عدد ۱ تا ۵). <code>?emoji=1</code> ریکشن ایموجی ۱ و <code>?play=1</code> حالت بازی رو روشن و خاموش می‌کنه. یه ابزار رایگان مثل Streamer.bot می‌تونه وقتی تماشاگر پوینت Kick رو خرج می‌کنه این لینک رو صدا بزنه:</p>
+<p>وقتی سرور محلی روشنه، هر ابزاری می‌تونه با باز کردن یه لینک روی کامپیوتر خودتون اواتار رو اجرا کنه: <code>http://localhost:8765/trigger?clip=1</code> کلیپ ریکشن ۱ رو پخش می‌کنه (عدد ۱ تا ۱۰). <code>?sp=thanks</code> و <code>?sp=brb</code> ریکشن Thank you و BRB رو اجرا می‌کنن و <code>?play=1</code> حالت بازی رو روشن و خاموش می‌کنه. یه ابزار رایگان مثل Streamer.bot می‌تونه وقتی تماشاگر پوینت Kick رو خرج می‌کنه این لینک رو صدا بزنه:</p>
 <ol>
 <li>توی داشبورد Kick یه پاداش بسازید (مثلاً «سنگ بخور تو سرم») و ویدیوی سنگ رو توی همون شماره کلیپ صفحه اواتار آپلود کنید.</li>
 <li>Streamer.bot رو نصب کنید و داخلش به اکانت Kick وارد بشید.</li>

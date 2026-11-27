@@ -13,20 +13,20 @@ button,input{font:inherit;background:var(--cd);color:var(--tx);border:1px solid 
 button{cursor:pointer}button:active{background:var(--ac);color:#fff}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
-#ge button{font-size:32px;padding:18px 6px}#gc button{padding:22px 6px}
+#gs button{font-size:18px;padding:20px 6px}#gc button{padding:22px 6px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script></head><body><main>
 <div class="bar"><input id="rt" placeholder="کد اتاق" style="flex:1;direction:ltr"><button id="lg">EN</button><button id="cn">ذخیره</button></div>
 <small id="cs"></small><br><small id="st">کد اتاق رو همون کدی بذارید که توی صفحه اصلی نوشتید.</small>
-<h3>🙂 ایموجی‌ها</h3><div class="g" id="ge"></div>
+<div class="g" id="gs"></div>
 <h3>🎬 کلیپ‌ها</h3><div class="g" id="gc"></div>
 <button id="pl">🎮 روشن/خاموش حالت بازی</button>
 <details><summary>ویرایش برچسب‌ها</summary><div class="g" id="ed" style="margin-top:8px"></div></details>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let E=['❤️','😂','😡','👏','😮'],C=['کلیپ ۱','کلیپ ۲','کلیپ ۳','کلیپ ۴','کلیپ ۵'],room='';
-try{E=JSON.parse(localStorage.getItem('re'))||E;C=JSON.parse(localStorage.getItem('rcl'))||C;room=localStorage.getItem('rt')||''}catch(e){}
+let C=Array.from({length:10},(_,i)=>'کلیپ '+(i+1)),room='';
+try{Object.assign(C,JSON.parse(localStorage.getItem('rcl'))||[]);room=localStorage.getItem('rt')||''}catch(e){}
 const q=new URLSearchParams(location.search).get('room');if(q)room=q;
 $('rt').value=room;
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
@@ -55,13 +55,12 @@ function send(m){
   $('st').textContent=n?'✓ ارسال شد '+new Date().toLocaleTimeString():'✗ هنوز به سرور وصل نیستم';
 }
 function draw(){
-  $('ge').innerHTML='';$('gc').innerHTML='';
-  E.forEach((x,i)=>{const b=document.createElement('button');b.textContent=x;b.onclick=()=>send({t:'react',i});$('ge').append(b)});
+  $('gs').innerHTML='';$('gc').innerHTML='';
+  [['💖 Thank you','thanks'],['😴 BRB','brb']].forEach(([t,k])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>send({t:'sp',k});$('gs').append(b)});
   C.forEach((x,i)=>{const b=document.createElement('button');b.textContent='🎬 '+x;b.onclick=()=>send({t:'clip',i});$('gc').append(b)});
 }
-function save(){try{localStorage.setItem('re',JSON.stringify(E));localStorage.setItem('rcl',JSON.stringify(C))}catch(e){}draw()}
-E.forEach((x,i)=>{const t=document.createElement('input');t.value=x;t.maxLength=4;t.oninput=()=>{E[i]=t.value||'⭐';save()};$('ed').append(t)});
-C.forEach((x,i)=>{const t=document.createElement('input');t.value=x;t.maxLength=14;t.oninput=()=>{C[i]=t.value||'کلیپ';save()};$('ed').append(t)});
+function save(){try{localStorage.setItem('rcl',JSON.stringify(C))}catch(e){}draw()}
+C.forEach((x,i)=>{const t=document.createElement('input');t.value=x;t.maxLength=16;t.oninput=()=>{C[i]=t.value||('کلیپ '+(i+1));save()};$('ed').append(t)});
 $('cn').onclick=()=>{connect();$('st').textContent=''};
 $('pl').onclick=()=>send({t:'play'});
 fetch('/ping').then(r=>r.ok?r.text():'').then(t=>{
