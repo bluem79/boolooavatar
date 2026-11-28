@@ -38,17 +38,22 @@ img.p{width:46px}.p{position:absolute;bottom:0;font-size:34px;animation:fl 1.8s 
 #ov{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:700 clamp(28px,8vw,72px) system-ui;text-shadow:0 2px 8px #0008;pointer-events:none;text-align:center}
 select{font:inherit;background:var(--cd);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:6px}
 input.ln{width:130px;font:inherit;padding:2px 6px;background:var(--cd);color:var(--tx);border:1px solid var(--bd);border-radius:8px}
+.card>h3{cursor:pointer;user-select:none}.card>h3::before{content:'− ';color:var(--mu)}.card.fold>h3::before{content:'+ '}.card.fold>*:not(h3){display:none}
+.alt{margin-top:4px}.alt summary{cursor:pointer;color:var(--mu);font-size:13px}.th2{margin:6px 0}
 </style></head><body><main>
 <div id="stage"><div id="bob"><div id="av"><img id="im" alt=""><video id="vd" muted playsinline></video><canvas id="kc"></canvas></div></div><div id="ov"></div><p id="ph">برای شروع فایل اضافه کنید</p><div id="badge">—</div></div>
 <div class="bar"><button id="lg">EN</button><button id="mic">🎤 روشن کردن میکروفون</button><button id="cl">🧼 فقط اواتار (H)</button><button id="fs">⛶ تمام‌صفحه (F)</button><button id="pl">🎮 حالت بازی (P)</button><label class="row">پس‌زمینه <input type="color" id="bg" value="#00b140"></label><label class="btn">🖼️ تصویر پس‌زمینه<input type="file" id="bgf" accept="image/*" hidden></label><button id="bgx">✕</button><label class="row"><input type="checkbox" id="bgon" checked> نمایش تصویر پس‌زمینه</label></div>
 <div class="bar" id="cb"></div>
-<section class="card"><div class="meter"><i id="lv"></i></div>
+<div class="bar"><button id="foa">− بستن همه بخش‌ها</button><button id="fob">+ باز کردن همه</button></div>
+<section class="card" id="sc0"><h3>🎚️ حساسیت میکروفون</h3><div class="meter"><i id="lv"></i></div>
 <label>آستانه حرف زدن <input type="range" id="tk" min="1" max="100" value="30"></label>
 <label>آستانه جیغ <input type="range" id="sc" min="1" max="100" value="70"></label>
 <label class="row" id="bw"><input type="checkbox" id="bc" checked> جنبیدن اواتار با صدا</label></section>
 <section class="card" id="rm"><h3>کنترل از راه دور <small id="rs">قطع</small></h3><label class="row">کد اتاق <input id="rt" style="flex:1" placeholder="یه کد طولانی و مخصوص بنویسید"></label><button id="rc">اتصال</button></section>
 <section class="card" id="ly"><h3>📐 چیدمان اواتار</h3>
-<div class="bar"><button data-p="bl">پایین چپ</button><button data-p="c">وسط</button><button data-p="br">پایین راست</button><label class="row"><input type="checkbox" id="mi"> آینه (Mirror)</label></div>
+<div class="bar"><button data-p="bl">پایین چپ</button><button data-p="c">وسط</button><button data-p="br">پایین راست</button><label class="row"><input type="checkbox" id="mi"> آینه (Mirror)</label><button id="lrs">بازنشانی این چیدمان</button></div>
+<small>هر دکمه چیدمان خودش رو نگه می‌داره (اندازه و جا)</small>
+<small>اگه اندازه ۱۰۰ باشه، تغییر جا اثری نداره؛ اول اندازه رو کم کنید.</small>
 <label>اندازه <input type="range" id="as" min="10" max="200" value="100"></label>
 <label>افقی <input type="range" id="ax" min="0" max="100" value="50"></label>
 <label>عمودی <input type="range" id="ay" min="0" max="100" value="50"></label></section>
@@ -64,14 +69,19 @@ input.ln{width:130px;font:inherit;padding:2px 6px;background:var(--cd);color:var
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const STATES=[['idle','بیکار','😶'],['talking','حرف زدن','🗣️'],['playing','بازی','🎮'],['screaming','جیغ','😱']];
+const STATES=[['idle','بیکار','😶'],['talking_i','حرف زدن – حالت عادی','🗣️'],['screaming_i','جیغ – حالت عادی','😱'],['playing','بازی','🎮'],['talking','حرف زدن – حالت بازی','🗣️'],['screaming','جیغ – حالت بازی','😱']];
 const NAMES={idle:'بیکار',talking:'حرف زدن',playing:'بازی',screaming:'جیغ',thanks:'Thank you',brb:'BRB'};
-const FB={screaming:'talking',talking:'idle',playing:'idle'};
+const FB={screaming:'talking',talking:'playing',screaming_i:'talking_i',talking_i:'idle',playing:'idle'};
+const stateKey=s=>(!playing&&(s==='talking'||s==='screaming'))?s+'_i':s;
+const nextKey=k=>FB[k];
 const NCL=10,CKEYS=[...Array(NCL).keys()].map(i=>'r'+i),SPK=['thanks','brb'];
 const files={},lastIdx={},SND={};
-['idle','talking','playing','screaming',...CKEYS,...SPK].forEach(k=>files[k]=[]);
+['idle','talking','playing','screaming','talking_i','screaming_i',...CKEYS,...SPK].forEach(k=>{files[k]=[];files[k+'_m']=[]});
+const VARK=new Set([...CKEYS,...SPK]);
+[...CKEYS,...SPK].forEach(k=>{files[k+'_i']=[];files[k+'_im']=[]});//
 const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let FOLD=ls('fold',{});
 let cur=null,playing=false,lvl=0,hold=0,scrHold=0,analyser=null,buf=null,db=null,ovr=false,ovrT=0,sp=null,lk=null,sAud=null;
 let curSrc=null,keyDirty=true,lastT=-1,KG=null,KU={};
 let AV=Object.assign({s:100,x:50,y:50,m:false},ls('av',{}));
@@ -89,16 +99,21 @@ const POS={c:[50,50],bl:[0,100],br:[100,100],tl:[0,0],tr:[100,0]};
 function box(s,x,y){const b=bob.style;b.width=b.height=s+'%';b.left=(100-s)*x/100+'%';b.top=(100-s)*y/100+'%'}
 function layout(k){lk=k;const l=k&&LAY[k];
   if(l&&l.s>0){const p=POS[l.p]||POS.c;box(l.s,p[0],p[1])}else box(AV.s,AV.x,AV.y);
-  stage.classList.toggle('mir',!!AV.m&&!k)}
+}
 /* ---- media / states ---- */
 function pickIdx(k,a){let j=Math.floor(Math.random()*a.length);if(a.length>1&&j===lastIdx[k])j=(j+1+Math.floor(Math.random()*(a.length-1)))%a.length;lastIdx[k]=j;return j}
+function poolFor(k){
+  const m=!!AV.m,nf=!!(LAY[k]&&LAY[k].nf),hasI=VARK.has(k)&&!playing&&files[k+'_i'].length+files[k+'_im'].length>0;
+  const t=hasI?(m?[[k+'_im',0],[k+'_i',1],[k+'_m',0],[k,1]]:[[k+'_i',0],[k,0]]):(m?[[k+'_m',0],[k,1]]:[[k,0]]);
+  for(const [key,fl] of t){const a=files[key];if(a&&a.length)return[a,!!fl&&!nf,key]}
+  return[files[k],false,k]}
 function setState(s,force){
   if(ovr||!s||(s===cur&&!force))return;cur=s;$('badge').textContent=NAMES[s];
-  let k=s;while(!files[k].length&&FB[k])k=FB[k];
-  const pool=files[k];if(!pool.length){show(null);return}
-  show(pool[pickIdx(k,pool)],pool.length<2);
+  let k=stateKey(s);while(!files[k].length&&!(AV.m&&files[k+'_m'].length)&&nextKey(k))k=nextKey(k);
+  const [pool,fl,pk]=poolFor(k);if(!pool.length){show(null);return}
+  show(pool[pickIdx(pk,pool)],pool.length<2,fl);
 }
-function show(it,loop){keyDirty=true;
+function show(it,loop,flip){keyDirty=true;stage.classList.toggle('mir',!!flip&&!!it);
   if(!it){curSrc=null;im.style.display=vd.style.display='none';vd.pause();vd.removeAttribute('src');vd.load();ph.style.display=(sp||ovr)?'none':'';return}
   ph.style.display='none';
   if(it.v){curSrc='v';im.style.display='none';vd.style.display='block';vd.loop=loop;vd.src=it.url;vd.play().catch(()=>{})}
@@ -112,14 +127,14 @@ function stopSnd(){if(sAud){sAud.pause();sAud=null}}
 function playSnd(k){stopSnd();if(!SND[k])return;sAud=new Audio(SND[k]);sAud.play().catch(()=>{})}
 function endOvr(){clearTimeout(ovrT);ovr=false;sp=null;cur=null;ov.textContent='';layout(null)}
 function playClip(i){
-  if(sp==='brb')return false;const k='r'+i,a=files[k];
-  if(!a.length){playSnd(k);return !!SND[k]}
+  if(sp==='brb')return false;const k='r'+i,[pool,fl,pk]=poolFor(k);
+  if(!pool.length){playSnd(k);return !!SND[k]}
   clearTimeout(ovrT);ovr=true;sp=null;ov.textContent='';layout(k);
-  const it=a[pickIdx(k,a)];show(it,false);playSnd(k);
+  const it=pool[pickIdx(pk,pool)];show(it,false,fl);playSnd(k);
   ovrT=setTimeout(endOvr,it.v?30000:3000);$('badge').textContent=CN[i];return true}
 function startSp(k,again){
-  clearTimeout(ovrT);sp=k;ovr=true;layout(k);const a=files[k];$('badge').textContent=NAMES[k];
-  if(a.length){const it=a[pickIdx(k,a)];ov.textContent='';show(it,k==='brb'&&a.length<2);if(k==='thanks')ovrT=setTimeout(endOvr,it.v?30000:5000)}
+  clearTimeout(ovrT);sp=k;ovr=true;layout(k);const [a,fl,pk]=poolFor(k);$('badge').textContent=NAMES[k];
+  if(a.length){const it=a[pickIdx(pk,a)];ov.textContent='';show(it,k==='brb'&&a.length<2,fl);if(k==='thanks')ovrT=setTimeout(endOvr,it.v?30000:5000)}
   else{show(null);ov.textContent=k==='brb'?'BRB':'Thank you ❤️';if(k==='thanks')ovrT=setTimeout(endOvr,4000)}
   if(!again)playSnd(k)}
 const toggleBrb=()=>sp==='brb'?(stopSnd(),endOvr()):startSp('brb');
@@ -146,6 +161,23 @@ function thNext(){
   }
 }
 /* ---- upload cards ---- */
+function thumbs(k,th){
+  files[k].forEach((f,i)=>{
+    const t=document.createElement('div');t.className='t';t.innerHTML='<img alt="">';thumbFor(f,t.firstChild);
+    const x=document.createElement('button');x.textContent='×';
+    x.onclick=()=>{URL.revokeObjectURL(f.url);dbDel(f.id);files[k].splice(i,1);render();setState(cur||base(),true)};
+    t.append(x);th.append(t)})}
+function addFiles(k,list){
+  for(const f of list){if(files[k].length>=5)break;const o={id:uid(),url:URL.createObjectURL(f),v:f.type.startsWith('video'),t:Date.now()};files[k].push(o);dbPut({id:o.id,k,blob:f,v:o.v,t:o.t})}
+  render();setState(cur||base(),true)}
+function foldable(sec,id,def){
+  sec.dataset.fid=id;sec.classList.toggle('fold',FOLD[id]===undefined?def:FOLD[id]);
+  sec.addEventListener('click',e=>{const h=e.target.closest('h3');if(!h||h.parentNode!==sec||e.target.closest('input,select,button,label,textarea'))return;
+    const v=!sec.classList.contains('fold');sec.classList.toggle('fold',v);FOLD[id]=v;lsSet('fold',FOLD)})}
+function altBox(c,k,title){
+  const d=document.createElement('details');d.className='alt';
+  d.innerHTML=`<summary>${title} <small>${files[k].length}/5</small></summary><div class="th th2"></div><label class="btn" style="width:fit-content">＋ افزودن تصویر/ویدیو<input type="file" hidden multiple accept="image/*,video/*"></label>`;
+  d.open=files[k].length>0;thumbs(k,d.querySelector('.th'));d.querySelector('input').onchange=ev=>addFiles(k,ev.target.files);c.append(d)}
 function render(){
   const S=$('slots');S.innerHTML='';
   const items=[...STATES,...CKEYS.map(k=>[k,'','🎬']),['thanks','Thank you','💖'],['brb','BRB','😴']];
@@ -154,31 +186,26 @@ function render(){
     const c=document.createElement('section');c.className='card';
     c.innerHTML=`<h3>${e} ${isC?'<input class="ln" maxlength="16">':n} <small>${files[k].length}/5</small></h3><div class="th"></div><label class="btn" style="width:fit-content">＋ افزودن تصویر/ویدیو<input type="file" class="mf" hidden multiple accept="image/*,video/*"></label>`;
     if(isC){const ln=c.querySelector('.ln');ln.value=CN[ci];ln.oninput=()=>{CN[ci]=ln.value||('کلیپ '+(ci+1));lsSet('cln',CN);hkRender()}}
-    const th=c.querySelector('.th');
-    files[k].forEach((f,i)=>{
-      const t=document.createElement('div');t.className='t';
-      t.innerHTML='<img alt="">';thumbFor(f,t.firstChild);
-      const x=document.createElement('button');x.textContent='×';
-      x.onclick=()=>{URL.revokeObjectURL(f.url);dbDel(f.id);files[k].splice(i,1);render();setState(cur||base(),true)};
-      t.append(x);th.append(t)});
-    c.querySelector('.mf').onchange=ev=>{
-      for(const f of ev.target.files){if(files[k].length>=5)break;const o={id:uid(),url:URL.createObjectURL(f),v:f.type.startsWith('video'),t:Date.now()};files[k].push(o);dbPut({id:o.id,k,blob:f,v:o.v,t:o.t})}
-      render();setState(cur||base(),true)};
+    thumbs(k,c.querySelector('.th'));
+    c.querySelector('.mf').onchange=ev=>addFiles(k,ev.target.files);
+    altBox(c,k+'_m','نسخه آینه (Mirror)');
+    if(isX){altBox(c,k+'_i','نسخه حالت عادی (بدون دسته)');altBox(c,k+'_im','نسخه آینه‌ی حالت عادی')}
     if(isX){
       const l=LAY[k]||{s:0,p:'c'};
-      c.insertAdjacentHTML('beforeend',`<div class="bar"><label class="btn">🔊 <span>${SND[k]?'✓ صدا':'صدا'}</span><input type="file" class="sf" hidden accept="audio/*"></label><button class="sx">✕</button></div><label>اندازه کلیپ (۰ = مثل اواتار) <input type="range" class="ls" min="0" max="200"></label><select class="lp"><option value="c">وسط</option><option value="bl">پایین چپ</option><option value="br">پایین راست</option><option value="tl">بالا چپ</option><option value="tr">بالا راست</option></select>`);
-      const sl=c.querySelector('.ls'),sel=c.querySelector('.lp');sl.value=l.s;sel.value=l.p;
-      const sv=()=>{LAY[k]={s:+sl.value,p:sel.value};lsSet('lay',LAY)};sl.oninput=sv;sel.onchange=sv;
+      c.insertAdjacentHTML('beforeend',`<div class="bar"><label class="btn">🔊 <span>${SND[k]?'✓ صدا':'صدا'}</span><input type="file" class="sf" hidden accept="audio/*"></label><button class="sx">✕</button></div><label>اندازه کلیپ (۰ = مثل اواتار) <input type="range" class="ls" min="0" max="200"></label><select class="lp"><option value="c">وسط</option><option value="bl">پایین چپ</option><option value="br">پایین راست</option><option value="tl">بالا چپ</option><option value="tr">بالا راست</option></select><label class="row"><input type="checkbox" class="nf"> آینه نشه (متن داره)</label>`);
+      const sl=c.querySelector('.ls'),sel=c.querySelector('.lp'),nf=c.querySelector('.nf');sl.value=l.s;sel.value=l.p;nf.checked=!!l.nf;
+      const sv=()=>{LAY[k]={s:+sl.value,p:sel.value,nf:nf.checked};lsSet('lay',LAY)};sl.oninput=sv;sel.onchange=sv;nf.onchange=sv;
       c.querySelector('.sf').onchange=ev=>{const f=ev.target.files[0];if(!f)return;if(SND[k])URL.revokeObjectURL(SND[k]);SND[k]=URL.createObjectURL(f);dbPut({id:'snd_'+k,k:'snd_'+k,blob:f,t:Date.now()});render()};
       c.querySelector('.sx').onclick=()=>{if(SND[k]){URL.revokeObjectURL(SND[k]);delete SND[k];dbDel('snd_'+k)}render()};
     }
-    S.append(c)});
+    foldable(c,'s_'+k,true);S.append(c)});
 }
 /* ---- playing mode ---- */
-$('pl').onclick=()=>{playing=!playing;$('pl').classList.toggle('on',playing);try{localStorage.setItem('play',playing?'1':'0')}catch(e){}};
+$('pl').onclick=()=>{playing=!playing;$('pl').classList.toggle('on',playing);try{localStorage.setItem('play',playing?'1':'0')}catch(e){}
+  if(!ovr)setState((cur==='talking'||cur==='screaming')?cur:base(),true)};
 try{if(localStorage.getItem('play')==='1')$('pl').click()}catch(e){}
 /* ---- hotkeys ---- */
-const HK_DEF={play:'KeyP',clean:'KeyH',full:'KeyF',thanks:'KeyG',brb:'KeyB',bg:'KeyN',mic:'KeyM'};
+const HK_DEF={play:'KeyP',clean:'KeyH',full:'KeyF',thanks:'KeyG',brb:'KeyB',bg:'KeyN',mic:'KeyM',lbl:'Digit1',lc:'Digit2',lbr:'Digit3'};
 CKEYS.forEach((k,i)=>HK_DEF['c'+i]='Key'+'QWERTYUIOL'[i]);
 let HK={...HK_DEF},hkCap=null;
 try{Object.assign(HK,JSON.parse(localStorage.getItem('hk')||'{}'))}catch(e){}
@@ -189,8 +216,8 @@ function toggleFull(){try{if(document.fullscreenElement)document.exitFullscreen(
 $('fs').onclick=toggleFull;
 function hkRun(a){
   if(a==='play')$('pl').click();else if(a==='clean')setClean(!isClean());else if(a==='full')toggleFull();
-  else if(a==='thanks')thanks();else if(a==='brb')toggleBrb();else if(a==='bg')$('bgon').click();else if(a==='mic')$('mic').click();else if(a[0]==='c')playClip(+a.slice(1))}
-function hkAct(){return [['play','حالت بازی'],['clean','فقط اواتار'],['full','تمام‌صفحه'],['thanks','Thank you'],['brb','BRB'],['bg','نمایش تصویر پس‌زمینه'],['mic','میکروفون'],...CN.map((n,i)=>['c'+i,n])]}
+  else if(a==='thanks')thanks();else if(a==='brb')toggleBrb();else if(a==='bg')$('bgon').click();else if(a==='mic')$('mic').click();else if(a[0]==='l')setSlot(a.slice(1));else if(a[0]==='c')playClip(+a.slice(1))}
+function hkAct(){return [['play','حالت بازی'],['clean','فقط اواتار'],['full','تمام‌صفحه'],['thanks','Thank you'],['brb','BRB'],['bg','نمایش تصویر پس‌زمینه'],['mic','میکروفون'],['lbl','📐 پایین چپ'],['lc','📐 وسط'],['lbr','📐 پایین راست'],...CN.map((n,i)=>['c'+i,n])]}
 function buildCb(){const el=$('cb');el.innerHTML='';
   const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;el.append(b)};
   add('💖 Thank you ['+hkName(HK.thanks)+']',thanks);add('😴 BRB ['+hkName(HK.brb)+']',toggleBrb);
@@ -229,10 +256,18 @@ $('bgon').onchange=()=>{BGON=$('bgon').checked;lsSet('bgon',BGON);applyBg()};
 $('bgf').onchange=e=>{const f=e.target.files[0];if(!f)return;BGON=true;lsSet('bgon',true);setBg(URL.createObjectURL(f));dbPut({id:'bgimg',k:'bgimg',blob:f,t:Date.now()})};
 $('bgx').onclick=()=>{setBg('');dbDel('bgimg')};
 /* ---- avatar layout controls ---- */
-function avUI(){$('as').value=AV.s;$('ax').value=AV.x;$('ay').value=AV.y;$('mi').checked=!!AV.m}
-['as','ax','ay'].forEach(id=>$(id).oninput=()=>{AV.s=+$('as').value;AV.x=+$('ax').value;AV.y=+$('ay').value;lsSet('av',AV);layout(lk)});
-$('mi').onchange=()=>{AV.m=$('mi').checked;lsSet('av',AV);layout(lk)};
-document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=POS[b.dataset.p];if(AV.s>=100)AV.s=45;AV.x=p[0];AV.y=p[1];lsSet('av',AV);avUI();layout(lk)});
+const LD={bl:{s:45,x:0,y:100},c:{s:100,x:50,y:50},br:{s:45,x:100,y:100}};
+let LAYS=ls('lays',null),AVSLOT=ls('avslot','c');
+if(!LAYS){LAYS=JSON.parse(JSON.stringify(LD));LAYS[AVSLOT]={s:AV.s,x:AV.x,y:AV.y}}
+Object.assign(AV,LAYS[AVSLOT]||{});
+function saveAV(){lsSet('av',AV);LAYS[AVSLOT]={s:AV.s,x:AV.x,y:AV.y};lsSet('lays',LAYS)}
+function avUI(){$('as').value=AV.s;$('ax').value=AV.x;$('ay').value=AV.y;$('mi').checked=!!AV.m;
+  document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===AVSLOT))}
+function setSlot(sl){if(!LAYS[sl])return;AVSLOT=sl;lsSet('avslot',sl);Object.assign(AV,LAYS[sl]);lsSet('av',AV);avUI();layout(lk)}
+['as','ax','ay'].forEach(id=>$(id).oninput=()=>{AV.s=+$('as').value;AV.x=+$('ax').value;AV.y=+$('ay').value;saveAV();layout(lk)});
+$('mi').onchange=()=>{AV.m=$('mi').checked;lsSet('av',AV);layout(lk);if(!ovr)setState(cur||base(),true)};
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>setSlot(b.dataset.p));
+$('lrs').onclick=()=>{LAYS[AVSLOT]=Object.assign({},LD[AVSLOT]);lsSet('lays',LAYS);setSlot(AVSLOT)};
 /* ---- in-page chroma key (WebGL) ---- */
 const VS='attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
 const FS='precision mediump float;varying vec2 u;uniform sampler2D t;uniform vec3 k;uniform vec2 q;'+
@@ -320,7 +355,7 @@ stage.onclick=()=>{if(isClean()&&!analyser)$('mic').click()};
 addEventListener('hashchange',()=>setClean(location.hash==='#clean'));
 if(location.hash==='#clean')setClean(true);
 /* ---- remote control ---- */
-function doMsg(m){if(m.t==='clip')playClip(m.i);else if(m.t==='sp')(m.k==='brb'?toggleBrb:thanks)();else if(m.t==='play')$('pl').click();else if(m.t==='bg')$('bgon').click();else if(m.t==='mic')$('mic').click()}
+function doMsg(m){if(m.t==='clip')playClip(m.i);else if(m.t==='sp')(m.k==='brb'?toggleBrb:thanks)();else if(m.t==='play')$('pl').click();else if(m.t==='bg')$('bgon').click();else if(m.t==='mic')$('mic').click();else if(m.t==='lay')setSlot(['bl','c','br'][m.i])}
 try{new BroadcastChannel('salavatar').onmessage=e=>doMsg(e.data)}catch(e){}
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 let mqs=[],room='',hbT=0;const seen=new Set();
@@ -355,6 +390,9 @@ fetch('/ping').then(r=>r.ok?r.text():'').then(t=>{
 $('rc').onclick=connectRoom;
 {let t=new URLSearchParams(location.search).get('room');try{t=t||localStorage.getItem('rt')}catch(e){}if(t){$('rt').value=t;connectRoom()}}
 avUI();layout(null);applyKey();hkRender();
+[['sc0',false],['rm',true],['ly',true],['kyc',true],['hk',true]].forEach(([id,d])=>foldable($(id),id,d));
+const allFold=v=>{document.querySelectorAll('.card').forEach(c=>{c.classList.toggle('fold',v);if(c.dataset.fid)FOLD[c.dataset.fid]=v});lsSet('fold',FOLD)};
+$('foa').onclick=()=>allFold(true);$('fob').onclick=()=>allFold(false);
 render();setState('idle',true);frame();
 
 /* ===== i18n (fa/en) ===== */
@@ -392,7 +430,7 @@ const I18N=[
 ['چیدمان اواتار','Avatar layout'],['پایین چپ','Bottom left'],['پایین راست','Bottom right'],['بالا چپ','Top left'],['بالا راست','Top right'],['وسط','Center'],
 ['آینه (Mirror)','Mirror'],['اندازه کلیپ (۰ = مثل اواتار)','Size (0 = same as avatar)'],['اندازه','Size'],['افقی','Horizontal'],['عمودی','Vertical'],
 ['کروما کی داخل صفحه','In-page chroma key'],['حذف رنگ سبز اواتار (تصویر پس‌زمینه دیده می‌شه)','Remove the avatar green (background image shows through)'],
-['نمایش تصویر پس‌زمینه','Show background image'],['کلیک برای خاموش','click to turn off'],['میکروفون','Microphone'],['رنگ کلید','Key color'],['شباهت','Similarity'],['نرمی','Smoothness']
+['نمایش تصویر پس‌زمینه','Show background image'],['کلیک برای خاموش','click to turn off'],['میکروفون','Microphone'],['حساسیت میکروفون','Mic sensitivity'],['بستن همه بخش‌ها','Collapse all'],['باز کردن همه','Expand all'],['نسخه آینه (Mirror)','Mirrored version'],["آینه نشه (متن داره)","Don't mirror (has text)"],['حالت عادی','Normal mode'],['اگه اندازه ۱۰۰ باشه، تغییر جا اثری نداره؛ اول اندازه رو کم کنید.','If the size is 100, moving has no effect; reduce the size first.'],['نسخه حالت عادی (بدون دسته)','Normal-mode version (no controller)'],['نسخه آینه‌ی حالت عادی','Mirrored normal-mode version'],['حالت عادی','Normal mode'],['بازنشانی این چیدمان','Reset this layout'],['هر دکمه چیدمان خودش رو نگه می‌داره (اندازه و جا)','Each button keeps its own layout (size and position)'],['رنگ کلید','Key color'],['شباهت','Similarity'],['نرمی','Smoothness']
 ];
 const nz=s=>s.replace(/\u200c/g,'');
 const DICT=I18N.map(([a,b])=>[nz(a),b]).sort((x,y)=>y[0].length-x[0].length);
