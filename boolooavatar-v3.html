@@ -62,6 +62,9 @@ input.ln{width:130px;font:inherit;padding:2px 6px;background:var(--cd);color:var
 <label class="row">رنگ کلید <input type="color" id="kcol" value="#00b140"></label>
 <label>شباهت <input type="range" id="ksim" min="1" max="100" value="40"></label>
 <label>نرمی <input type="range" id="ksmo" min="1" max="100" value="30"></label></section>
+<section class="card" id="vol"><h3>🔊 صدا</h3>
+<label class="row"><input type="checkbox" id="vsn" checked> پخش صدای خود ویدیوها (کلیپ‌ها، Thank you، BRB)</label>
+<label>بلندی صدا <input type="range" id="vvl" min="0" max="100" value="100"></label></section>
 <section class="card" id="hk"></section>
 <div id="slots"></div>
 <p style="color:var(--mu);font-size:12px;margin:0">فایل‌ها داخل مرورگر همین دستگاه ذخیره می‌شن و بعد از بستن صفحه هم می‌مونن.</p><p hidden>فایل‌ها فقط داخل مرورگر نگه داشته می‌شن و با بستن صفحه پاک می‌شن.</p>
@@ -113,10 +116,11 @@ function setState(s,force){
   const [pool,fl,pk]=poolFor(k);if(!pool.length){show(null);return}
   show(pool[pickIdx(pk,pool)],pool.length<2,fl);
 }
-function show(it,loop,flip){keyDirty=true;stage.classList.toggle('mir',!!flip&&!!it);
+let VAU=Object.assign({on:true,v:100},ls('vsnd',{}));
+function show(it,loop,flip,snd){keyDirty=true;stage.classList.toggle('mir',!!flip&&!!it);
   if(!it){curSrc=null;im.style.display=vd.style.display='none';vd.pause();vd.removeAttribute('src');vd.load();ph.style.display=(sp||ovr)?'none':'';return}
   ph.style.display='none';
-  if(it.v){curSrc='v';im.style.display='none';vd.style.display='block';vd.loop=loop;vd.src=it.url;vd.play().catch(()=>{})}
+  if(it.v){curSrc='v';im.style.display='none';vd.style.display='block';vd.loop=loop;vd.muted=!(snd&&VAU.on);vd.volume=VAU.v/100;vd.src=it.url;vd.play().catch(()=>{if(!vd.muted){vd.muted=true;vd.play().catch(()=>{})}})}
   else{curSrc='i';vd.pause();vd.removeAttribute('src');vd.load();vd.style.display='none';im.style.display='block';im.src=it.url}
 }
 im.onload=()=>{keyDirty=true};
@@ -124,17 +128,17 @@ vd.onended=()=>{if(sp==='brb')startSp('brb',true);else if(ovr)endOvr();else setS
 setInterval(()=>{if(im.style.display==='block')setState(cur,true)},6000);
 /* ---- sounds, clips, thank you, BRB ---- */
 function stopSnd(){if(sAud){sAud.pause();sAud=null}}
-function playSnd(k){stopSnd();if(!SND[k])return;sAud=new Audio(SND[k]);sAud.play().catch(()=>{})}
+function playSnd(k){stopSnd();if(!SND[k])return;sAud=new Audio(SND[k]);sAud.volume=VAU.v/100;sAud.play().catch(()=>{})}
 function endOvr(){clearTimeout(ovrT);ovr=false;sp=null;cur=null;ov.textContent='';layout(null)}
 function playClip(i){
   if(sp==='brb')return false;const k='r'+i,[pool,fl,pk]=poolFor(k);
   if(!pool.length){playSnd(k);return !!SND[k]}
   clearTimeout(ovrT);ovr=true;sp=null;ov.textContent='';layout(k);
-  const it=pool[pickIdx(pk,pool)];show(it,false,fl);playSnd(k);
+  const it=pool[pickIdx(pk,pool)];show(it,false,fl,true);playSnd(k);
   ovrT=setTimeout(endOvr,it.v?30000:3000);$('badge').textContent=CN[i];return true}
 function startSp(k,again){
   clearTimeout(ovrT);sp=k;ovr=true;layout(k);const [a,fl,pk]=poolFor(k);$('badge').textContent=NAMES[k];
-  if(a.length){const it=a[pickIdx(pk,a)];ov.textContent='';show(it,k==='brb'&&a.length<2,fl);if(k==='thanks')ovrT=setTimeout(endOvr,it.v?30000:5000)}
+  if(a.length){const it=a[pickIdx(pk,a)];ov.textContent='';show(it,k==='brb'&&a.length<2,fl,true);if(k==='thanks')ovrT=setTimeout(endOvr,it.v?30000:5000)}
   else{show(null);ov.textContent=k==='brb'?'BRB':'Thank you ❤️';if(k==='thanks')ovrT=setTimeout(endOvr,4000)}
   if(!again)playSnd(k)}
 const toggleBrb=()=>sp==='brb'?(stopSnd(),endOvr()):startSp('brb');
@@ -227,17 +231,18 @@ function hkRender(){
   $('cl').textContent='🧼 فقط اواتار ('+hkName(HK.clean)+')';
   $('fs').textContent='⛶ تمام‌صفحه ('+hkName(HK.full)+')';
   buildCb();
-  const c=$('hk');c.innerHTML='<h3>⌨️ کلیدهای میانبر <small>روی دکمه کلیک کنید و کلید جدید رو بزنید (Esc برای لغو)</small></h3>';
+  const c=$('hk');c.innerHTML='<h3>⌨️ کلیدهای میانبر <small>روی دکمه کلیک کنید و کلید جدید رو بزنید (Esc لغو، Delete خالی کردن)</small></h3>';
   const g=document.createElement('div');g.className='hkg';
   hkAct().forEach(([a,n])=>{const r=document.createElement('div');r.className='bar';r.innerHTML='<span style="flex:1"></span><button></button>';
     r.firstChild.textContent=n;const b=r.lastChild;b.textContent=hkCap===a?'در انتظار کلید…':hkName(HK[a]);b.classList.toggle('on',hkCap===a);
     b.onclick=()=>{hkCap=a;hkRender()};g.append(r)});
   c.append(g);
-  const rs=document.createElement('button');rs.textContent='بازنشانی';rs.onclick=()=>{HK={...HK_DEF};hkSave();hkRender()};c.append(rs);
+  const rs=document.createElement('button');rs.textContent='بازنشانی';rs.onclick=()=>{HK={...HK_DEF};hkSave();hkRender()};c.append(rs);const cla=document.createElement('button');cla.textContent='خالی کردن همه';cla.onclick=()=>{Object.keys(HK).forEach(a=>HK[a]='');hkSave();hkRender()};c.append(cla);
 }
 addEventListener('keydown',e=>{
   let code=e.code;if(/^Numpad\d$/.test(code))code=code.replace('Numpad','Digit');
   if(hkCap){e.preventDefault();if(e.key==='Escape'){hkCap=null;hkRender();return}
+    if(e.key==='Delete'||e.key==='Backspace'){HK[hkCap]='';hkCap=null;hkSave();hkRender();return}
     if(/^(Shift|Control|Alt|Meta)/.test(code))return;
     for(const a in HK)if(HK[a]===code)HK[a]='';HK[hkCap]=code;hkCap=null;hkSave();hkRender();return}
   const t=e.target;if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||(t.tagName==='INPUT'&&!/^(range|checkbox|color|button|file)$/.test(t.type)))return;
@@ -389,8 +394,11 @@ fetch('/ping').then(r=>r.ok?r.text():'').then(t=>{
 }).catch(()=>{});
 $('rc').onclick=connectRoom;
 {let t=new URLSearchParams(location.search).get('room');try{t=t||localStorage.getItem('rt')}catch(e){}if(t){$('rt').value=t;connectRoom()}}
+$('vsn').checked=VAU.on;$('vvl').value=VAU.v;
+$('vsn').onchange=()=>{VAU.on=$('vsn').checked;lsSet('vsnd',VAU)};
+$('vvl').oninput=()=>{VAU.v=+$('vvl').value;lsSet('vsnd',VAU);vd.volume=VAU.v/100;if(sAud)sAud.volume=VAU.v/100};
 avUI();layout(null);applyKey();hkRender();
-[['sc0',false],['rm',true],['ly',true],['kyc',true],['hk',true]].forEach(([id,d])=>foldable($(id),id,d));
+[['sc0',false],['rm',true],['ly',true],['kyc',true],['vol',true],['hk',true]].forEach(([id,d])=>foldable($(id),id,d));
 const allFold=v=>{document.querySelectorAll('.card').forEach(c=>{c.classList.toggle('fold',v);if(c.dataset.fid)FOLD[c.dataset.fid]=v});lsSet('fold',FOLD)};
 $('foa').onclick=()=>allFold(true);$('fob').onclick=()=>allFold(false);
 render();setState('idle',true);frame();
@@ -430,7 +438,7 @@ const I18N=[
 ['چیدمان اواتار','Avatar layout'],['پایین چپ','Bottom left'],['پایین راست','Bottom right'],['بالا چپ','Top left'],['بالا راست','Top right'],['وسط','Center'],
 ['آینه (Mirror)','Mirror'],['اندازه کلیپ (۰ = مثل اواتار)','Size (0 = same as avatar)'],['اندازه','Size'],['افقی','Horizontal'],['عمودی','Vertical'],
 ['کروما کی داخل صفحه','In-page chroma key'],['حذف رنگ سبز اواتار (تصویر پس‌زمینه دیده می‌شه)','Remove the avatar green (background image shows through)'],
-['نمایش تصویر پس‌زمینه','Show background image'],['کلیک برای خاموش','click to turn off'],['میکروفون','Microphone'],['حساسیت میکروفون','Mic sensitivity'],['بستن همه بخش‌ها','Collapse all'],['باز کردن همه','Expand all'],['نسخه آینه (Mirror)','Mirrored version'],["آینه نشه (متن داره)","Don't mirror (has text)"],['حالت عادی','Normal mode'],['اگه اندازه ۱۰۰ باشه، تغییر جا اثری نداره؛ اول اندازه رو کم کنید.','If the size is 100, moving has no effect; reduce the size first.'],['نسخه حالت عادی (بدون دسته)','Normal-mode version (no controller)'],['نسخه آینه‌ی حالت عادی','Mirrored normal-mode version'],['حالت عادی','Normal mode'],['بازنشانی این چیدمان','Reset this layout'],['هر دکمه چیدمان خودش رو نگه می‌داره (اندازه و جا)','Each button keeps its own layout (size and position)'],['رنگ کلید','Key color'],['شباهت','Similarity'],['نرمی','Smoothness']
+['نمایش تصویر پس‌زمینه','Show background image'],['کلیک برای خاموش','click to turn off'],['میکروفون','Microphone'],['حساسیت میکروفون','Mic sensitivity'],['بستن همه بخش‌ها','Collapse all'],['باز کردن همه','Expand all'],['نسخه آینه (Mirror)','Mirrored version'],["آینه نشه (متن داره)","Don't mirror (has text)"],['حالت عادی','Normal mode'],['اگه اندازه ۱۰۰ باشه، تغییر جا اثری نداره؛ اول اندازه رو کم کنید.','If the size is 100, moving has no effect; reduce the size first.'],['نسخه حالت عادی (بدون دسته)','Normal-mode version (no controller)'],['نسخه آینه‌ی حالت عادی','Mirrored normal-mode version'],['حالت عادی','Normal mode'],['بازنشانی این چیدمان','Reset this layout'],['هر دکمه چیدمان خودش رو نگه می‌داره (اندازه و جا)','Each button keeps its own layout (size and position)'],['روی دکمه کلیک کنید و کلید جدید رو بزنید (Esc لغو، Delete خالی کردن)','Click a button, then press the new key (Esc cancels, Delete clears)'],['خالی کردن همه','Clear all'],['پخش صدای خود ویدیوها (کلیپ‌ها، Thank you، BRB)',"Play the videos' own audio (clips, Thank you, BRB)"],['بلندی صدا','Volume'],['رنگ کلید','Key color'],['شباهت','Similarity'],['نرمی','Smoothness']
 ];
 const nz=s=>s.replace(/\u200c/g,'');
 const DICT=I18N.map(([a,b])=>[nz(a),b]).sort((x,y)=>y[0].length-x[0].length);
