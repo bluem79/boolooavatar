@@ -31,7 +31,7 @@ class H(http.server.BaseHTTPRequestHandler):
             from urllib.parse import parse_qs
             qs = parse_qs(self.path.split('?', 1)[1]) if '?' in self.path else {}
             def idx(v):
-                try: return max(0, min(9, int(v[0]) - 1))
+                try: return max(0, min(14, int(v[0]) - 1))
                 except Exception: return 0
             if 'clip' in qs: m = '{"t":"clip","i":%d}' % idx(qs['clip'])
             elif 'sp' in qs: m = '{"t":"sp","k":"%s"}' % ('brb' if qs['sp'][0] == 'brb' else 'thanks')

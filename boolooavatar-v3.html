@@ -40,6 +40,12 @@ select{font:inherit;background:var(--cd);color:var(--tx);border:1px solid var(--
 input.ln{width:130px;font:inherit;padding:2px 6px;background:var(--cd);color:var(--tx);border:1px solid var(--bd);border-radius:8px}
 .card>h3{cursor:pointer;user-select:none}.card>h3::before{content:'− ';color:var(--mu)}.card.fold>h3::before{content:'+ '}.card.fold>*:not(h3){display:none}
 .alt{margin-top:4px}.alt summary{cursor:pointer;color:var(--mu);font-size:13px}.th2{margin:6px 0}
+.gh{font-weight:700;margin:12px 2px 4px;color:var(--mu)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-items:start}
+.grid .card:not(.fold){grid-column:1/-1}.grid .card.fold{padding:8px 10px}
+.grid .card>h3{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.grid .card>h3 .ln{width:90px}
+#cb{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:6px}
+#cb button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 6px}
 </style></head><body><main>
 <div id="stage"><div id="bob"><div id="av"><img id="im" alt=""><video id="vd" muted playsinline></video><canvas id="kc"></canvas></div></div><div id="ov"></div><p id="ph">برای شروع فایل اضافه کنید</p><div id="badge">—</div></div>
 <div class="bar"><button id="lg">EN</button><button id="mic">🎤 روشن کردن میکروفون</button><button id="cl">🧼 فقط اواتار (H)</button><button id="fs">⛶ تمام‌صفحه (F)</button><button id="pl">🎮 حالت بازی (P)</button><label class="row">پس‌زمینه <input type="color" id="bg" value="#00b140"></label><label class="btn">🖼️ تصویر پس‌زمینه<input type="file" id="bgf" accept="image/*" hidden></label><button id="bgx">✕</button><label class="row"><input type="checkbox" id="bgon" checked> نمایش تصویر پس‌زمینه</label></div>
@@ -72,16 +78,19 @@ input.ln{width:130px;font:inherit;padding:2px 6px;background:var(--cd);color:var
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const STATES=[['idle','بیکار','😶'],['talking_i','حرف زدن – حالت عادی','🗣️'],['screaming_i','جیغ – حالت عادی','😱'],['playing','بازی','🎮'],['talking','حرف زدن – حالت بازی','🗣️'],['screaming','جیغ – حالت بازی','😱']];
-const NAMES={idle:'بیکار',talking:'حرف زدن',playing:'بازی',screaming:'جیغ',thanks:'Thank you',brb:'BRB'};
-const FB={screaming:'talking',talking:'playing',screaming_i:'talking_i',talking_i:'idle',playing:'idle'};
-const stateKey=s=>(!playing&&(s==='talking'||s==='screaming'))?s+'_i':s;
+const STATES=[['playing','بازی (حالت اصلی)','🎮'],['talking','حرف زدن','🗣️'],['screaming','جیغ','😱']];
+const ALTST=[['tr','ترنزیشن ورود','🔁'],['alt','','🦐'],['alttalk','حرف زدن (عکس)','🖼️'],['trout','ترنزیشن خروج (اختیاری)','↩️']];
+const NAMES={playing:'بازی',talking:'حرف زدن',screaming:'جیغ',alt:'میگو',thanks:'Thank you',brb:'BRB'};
+const FB={screaming:'talking',talking:'playing',alttalk:'alt'};
+const stateKey=s=>(playing&&(s==='talking'||s==='screaming'))?'alttalk':s;
 const nextKey=k=>FB[k];
-const NCL=10,CKEYS=[...Array(NCL).keys()].map(i=>'r'+i),SPK=['thanks','brb'];
+const NCL=15,CKEYS=[...Array(NCL).keys()].map(i=>'r'+i),SPK=['thanks','brb'];
 const files={},lastIdx={},SND={};
-['idle','talking','playing','screaming','talking_i','screaming_i',...CKEYS,...SPK].forEach(k=>{files[k]=[];files[k+'_m']=[]});
+['playing','talking','screaming','alt','alttalk','tr','trout',...CKEYS,...SPK].forEach(k=>{files[k]=[];files[k+'_m']=[]});
 const VARK=new Set([...CKEYS,...SPK]);
-[...CKEYS,...SPK].forEach(k=>{files[k+'_i']=[];files[k+'_im']=[]});//
+[...CKEYS,...SPK].forEach(k=>{files[k+'_a']=[];files[k+'_am']=[]});
+
+
 const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let FOLD=ls('fold',{});
@@ -96,7 +105,7 @@ const dbPut=o=>idb('readwrite',s=>s.put(o)),dbDel=id=>idb('readwrite',s=>s.delet
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function openDb(){return new Promise(r=>{try{const q=indexedDB.open('salavatar',1);q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'id'});q.onsuccess=()=>{db=q.result;r()};q.onerror=()=>r()}catch(e){r()}})}
 const im=$('im'),vd=$('vd'),ph=$('ph'),stage=$('stage'),bob=$('bob'),ov=$('ov'),kc=$('kc');
-const base=()=>playing?'playing':'idle';
+const base=()=>playing?'alt':'playing';
 /* ---- layout ---- */
 const POS={c:[50,50],bl:[0,100],br:[100,100],tl:[0,0],tr:[100,0]};
 function box(s,x,y){const b=bob.style;b.width=b.height=s+'%';b.left=(100-s)*x/100+'%';b.top=(100-s)*y/100+'%'}
@@ -106,8 +115,8 @@ function layout(k){lk=k;const l=k&&LAY[k];
 /* ---- media / states ---- */
 function pickIdx(k,a){let j=Math.floor(Math.random()*a.length);if(a.length>1&&j===lastIdx[k])j=(j+1+Math.floor(Math.random()*(a.length-1)))%a.length;lastIdx[k]=j;return j}
 function poolFor(k){
-  const m=!!AV.m,nf=!!(LAY[k]&&LAY[k].nf),hasI=VARK.has(k)&&!playing&&files[k+'_i'].length+files[k+'_im'].length>0;
-  const t=hasI?(m?[[k+'_im',0],[k+'_i',1],[k+'_m',0],[k,1]]:[[k+'_i',0],[k,0]]):(m?[[k+'_m',0],[k,1]]:[[k,0]]);
+  const m=!!AV.m,nf=!!(LAY[k]&&LAY[k].nf),hasA=VARK.has(k)&&playing&&files[k+'_a'].length+files[k+'_am'].length>0;
+  const t=hasA?(m?[[k+'_am',0],[k+'_a',1],[k+'_m',0],[k,1]]:[[k+'_a',0],[k,0]]):(m?[[k+'_m',0],[k,1]]:[[k,0]]);
   for(const [key,fl] of t){const a=files[key];if(a&&a.length)return[a,!!fl&&!nf,key]}
   return[files[k],false,k]}
 function setState(s,force){
@@ -141,6 +150,13 @@ function startSp(k,again){
   if(a.length){const it=a[pickIdx(pk,a)];ov.textContent='';show(it,k==='brb'&&a.length<2,fl,true);if(k==='thanks')ovrT=setTimeout(endOvr,it.v?30000:5000)}
   else{show(null);ov.textContent=k==='brb'?'BRB':'Thank you ❤️';if(k==='thanks')ovrT=setTimeout(endOvr,4000)}
   if(!again)playSnd(k)}
+function altTrans(toAlt){
+  const [pool,fl,pk]=poolFor(toAlt?'tr':'trout');
+  if(!pool.length){setState(base(),true);return}
+  ovr=true;sp=null;ov.textContent='';layout(null);
+  const it=pool[pickIdx(pk,pool)];show(it,false,fl,true);
+  ovrT=setTimeout(endOvr,it.v?30000:2500);$('badge').textContent='🔁'}
+let swapT=0,swapI=0,ALTMS=ls('altms',300);
 const toggleBrb=()=>sp==='brb'?(stopSnd(),endOvr()):startSp('brb');
 const thanks=()=>startSp('thanks');
 /* ---- thumbnails (tiny cached images, low RAM) ---- */
@@ -184,33 +200,40 @@ function altBox(c,k,title){
   d.open=files[k].length>0;thumbs(k,d.querySelector('.th'));d.querySelector('input').onchange=ev=>addFiles(k,ev.target.files);c.append(d)}
 function render(){
   const S=$('slots');S.innerHTML='';
-  const items=[...STATES,...CKEYS.map(k=>[k,'','🎬']),['thanks','Thank you','💖'],['brb','BRB','😴']];
-  items.forEach(([k,n,e])=>{
-    const isC=k[0]==='r',isX=isC||SPK.includes(k),ci=isC?+k.slice(1):-1;
-    const c=document.createElement('section');c.className='card';
-    c.innerHTML=`<h3>${e} ${isC?'<input class="ln" maxlength="16">':n} <small>${files[k].length}/5</small></h3><div class="th"></div><label class="btn" style="width:fit-content">＋ افزودن تصویر/ویدیو<input type="file" class="mf" hidden multiple accept="image/*,video/*"></label>`;
-    if(isC){const ln=c.querySelector('.ln');ln.value=CN[ci];ln.oninput=()=>{CN[ci]=ln.value||('کلیپ '+(ci+1));lsSet('cln',CN);hkRender()}}
-    thumbs(k,c.querySelector('.th'));
-    c.querySelector('.mf').onchange=ev=>addFiles(k,ev.target.files);
-    altBox(c,k+'_m','نسخه آینه (Mirror)');
-    if(isX){altBox(c,k+'_i','نسخه حالت عادی (بدون دسته)');altBox(c,k+'_im','نسخه آینه‌ی حالت عادی')}
-    if(isX){
-      const l=LAY[k]||{s:0,p:'c'};
-      c.insertAdjacentHTML('beforeend',`<div class="bar"><label class="btn">🔊 <span>${SND[k]?'✓ صدا':'صدا'}</span><input type="file" class="sf" hidden accept="audio/*"></label><button class="sx">✕</button></div><label>اندازه کلیپ (۰ = مثل اواتار) <input type="range" class="ls" min="0" max="200"></label><select class="lp"><option value="c">وسط</option><option value="bl">پایین چپ</option><option value="br">پایین راست</option><option value="tl">بالا چپ</option><option value="tr">بالا راست</option></select><label class="row"><input type="checkbox" class="nf"> آینه نشه (متن داره)</label>`);
-      const sl=c.querySelector('.ls'),sel=c.querySelector('.lp'),nf=c.querySelector('.nf');sl.value=l.s;sel.value=l.p;nf.checked=!!l.nf;
-      const sv=()=>{LAY[k]={s:+sl.value,p:sel.value,nf:nf.checked};lsSet('lay',LAY)};sl.oninput=sv;sel.onchange=sv;nf.onchange=sv;
-      c.querySelector('.sf').onchange=ev=>{const f=ev.target.files[0];if(!f)return;if(SND[k])URL.revokeObjectURL(SND[k]);SND[k]=URL.createObjectURL(f);dbPut({id:'snd_'+k,k:'snd_'+k,blob:f,t:Date.now()});render()};
-      c.querySelector('.sx').onclick=()=>{if(SND[k]){URL.revokeObjectURL(SND[k]);delete SND[k];dbDel('snd_'+k)}render()};
-    }
-    foldable(c,'s_'+k,true);S.append(c)});
+  const groups=[['حالت اصلی',STATES],['حالت دوم',ALTST],['کلیپ‌ها و ریکشن‌ها',CKEYS.map(k=>[k,'','🎬'])],['Thank you / BRB',[['thanks','Thank you','💖'],['brb','BRB','😴']]]];
+  groups.forEach(([gt,items])=>{
+    const gh=document.createElement('div');gh.className='gh';gh.textContent=gt;S.append(gh);
+    const G=document.createElement('div');G.className='grid';S.append(G);
+    items.forEach(([k,n0,e])=>{
+      const isC=k[0]==='r',isX=isC||SPK.includes(k),isN=isC||k==='alt',ci=isC?+k.slice(1):-1,n=n0.replace('{AN}',AN);
+      const c=document.createElement('section');c.className='card';
+      c.innerHTML=`<h3>${e} ${isN?'<input class="ln" maxlength="16">':n} <small>${files[k].length}/5</small></h3><div class="th"></div><label class="btn" style="width:fit-content">＋ افزودن تصویر/ویدیو<input type="file" class="mf" hidden multiple accept="image/*,video/*"></label>`;
+      if(isN){const ln=c.querySelector('.ln');ln.value=isC?CN[ci]:AN;
+        ln.oninput=isC?()=>{CN[ci]=ln.value||('کلیپ '+(ci+1));lsSet('cln',CN);hkRender()}:()=>{AN=ln.value||'میگو';NAMES.alt=AN;lsSet('altname',AN);hkRender()}}
+      thumbs(k,c.querySelector('.th'));
+      c.querySelector('.mf').onchange=ev=>addFiles(k,ev.target.files);
+      altBox(c,k+'_m','نسخه آینه (Mirror)');
+      if(isX){altBox(c,k+'_a','نسخه '+AN);altBox(c,k+'_am','نسخه آینه‌ی '+AN)}
+      if(k==='alttalk'){c.insertAdjacentHTML('beforeend','<label>سرعت تعویض عکس‌ها (میلی‌ثانیه) <input type="range" class="sw" min="100" max="2000" step="50"></label>');
+        const sw=c.querySelector('.sw');sw.value=ALTMS;sw.oninput=()=>{ALTMS=+sw.value;lsSet('altms',ALTMS)}}
+      if(isX){
+        const l=LAY[k]||{s:0,p:'c'};
+        c.insertAdjacentHTML('beforeend',`<div class="bar"><label class="btn">🔊 <span>${SND[k]?'✓ صدا':'صدا'}</span><input type="file" class="sf" hidden accept="audio/*"></label><button class="sx">✕</button></div><label>اندازه کلیپ (۰ = مثل اواتار) <input type="range" class="ls" min="0" max="200"></label><select class="lp"><option value="c">وسط</option><option value="bl">پایین چپ</option><option value="br">پایین راست</option><option value="tl">بالا چپ</option><option value="tr">بالا راست</option></select><label class="row"><input type="checkbox" class="nf"> آینه نشه (متن داره)</label>`);
+        const sl=c.querySelector('.ls'),sel=c.querySelector('.lp'),nf=c.querySelector('.nf');sl.value=l.s;sel.value=l.p;nf.checked=!!l.nf;
+        const sv=()=>{LAY[k]={s:+sl.value,p:sel.value,nf:nf.checked};lsSet('lay',LAY)};sl.oninput=sv;sel.onchange=sv;nf.onchange=sv;
+        c.querySelector('.sf').onchange=ev=>{const f=ev.target.files[0];if(!f)return;if(SND[k])URL.revokeObjectURL(SND[k]);SND[k]=URL.createObjectURL(f);dbPut({id:'snd_'+k,k:'snd_'+k,blob:f,t:Date.now()});render()};
+        c.querySelector('.sx').onclick=()=>{if(SND[k]){URL.revokeObjectURL(SND[k]);delete SND[k];dbDel('snd_'+k)}render()};
+      }
+      foldable(c,'s_'+k,true);G.append(c)})});
 }
 /* ---- playing mode ---- */
-$('pl').onclick=()=>{playing=!playing;$('pl').classList.toggle('on',playing);try{localStorage.setItem('play',playing?'1':'0')}catch(e){}
-  if(!ovr)setState((cur==='talking'||cur==='screaming')?cur:base(),true)};
-try{if(localStorage.getItem('play')==='1')$('pl').click()}catch(e){}
+let AN=ls('altname','میگو');NAMES.alt=AN;
+$('pl').onclick=()=>{playing=!playing;$('pl').classList.toggle('on',playing);try{localStorage.setItem('altmode',playing?'1':'0')}catch(e){}
+  if(sp==='brb')return;endOvr();altTrans(playing)};
+try{if(localStorage.getItem('altmode')==='1'){playing=true;$('pl').classList.add('on')}}catch(e){}
 /* ---- hotkeys ---- */
 const HK_DEF={play:'KeyP',clean:'KeyH',full:'KeyF',thanks:'KeyG',brb:'KeyB',bg:'KeyN',mic:'KeyM',lbl:'Digit1',lc:'Digit2',lbr:'Digit3'};
-CKEYS.forEach((k,i)=>HK_DEF['c'+i]='Key'+'QWERTYUIOL'[i]);
+CKEYS.forEach((k,i)=>HK_DEF['c'+i]=i<10?'Key'+'QWERTYUIOL'[i]:'');
 let HK={...HK_DEF},hkCap=null;
 try{Object.assign(HK,JSON.parse(localStorage.getItem('hk')||'{}'))}catch(e){}
 Object.keys(HK).forEach(a=>{if(a[0]==='e')delete HK[a]});
@@ -221,13 +244,13 @@ $('fs').onclick=toggleFull;
 function hkRun(a){
   if(a==='play')$('pl').click();else if(a==='clean')setClean(!isClean());else if(a==='full')toggleFull();
   else if(a==='thanks')thanks();else if(a==='brb')toggleBrb();else if(a==='bg')$('bgon').click();else if(a==='mic')$('mic').click();else if(a[0]==='l')setSlot(a.slice(1));else if(a[0]==='c')playClip(+a.slice(1))}
-function hkAct(){return [['play','حالت بازی'],['clean','فقط اواتار'],['full','تمام‌صفحه'],['thanks','Thank you'],['brb','BRB'],['bg','نمایش تصویر پس‌زمینه'],['mic','میکروفون'],['lbl','📐 پایین چپ'],['lc','📐 وسط'],['lbr','📐 پایین راست'],...CN.map((n,i)=>['c'+i,n])]}
+function hkAct(){return [['play','🦐 '+AN],['clean','فقط اواتار'],['full','تمام‌صفحه'],['thanks','Thank you'],['brb','BRB'],['bg','نمایش تصویر پس‌زمینه'],['mic','میکروفون'],['lbl','📐 پایین چپ'],['lc','📐 وسط'],['lbr','📐 پایین راست'],...CN.map((n,i)=>['c'+i,n])]}
 function buildCb(){const el=$('cb');el.innerHTML='';
   const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;el.append(b)};
   add('💖 Thank you ['+hkName(HK.thanks)+']',thanks);add('😴 BRB ['+hkName(HK.brb)+']',toggleBrb);
   CN.forEach((n,i)=>add('🎬 '+n+' ['+hkName(HK['c'+i])+']',()=>playClip(i)))}
 function hkRender(){
-  $('pl').textContent='🎮 حالت بازی ('+hkName(HK.play)+')';
+  $('pl').textContent='🦐 '+AN+' ('+hkName(HK.play)+')';
   $('cl').textContent='🧼 فقط اواتار ('+hkName(HK.clean)+')';
   $('fs').textContent='⛶ تمام‌صفحه ('+hkName(HK.full)+')';
   buildCb();
@@ -341,6 +364,7 @@ function frame(){
   if(want==='talking'&&cur==='screaming'&&now<scrHold)want='screaming';
   if(want===b&&now<hold&&(cur==='talking'||cur==='screaming'))want=cur;
   setState(want);
+  if(playing&&!ovr&&(cur==='talking'||cur==='screaming')&&curSrc==='i'&&now-swapT>ALTMS){const [pl,fl]=poolFor('alttalk');if(pl.length>1){swapT=now;swapI=(swapI+1)%pl.length;show(pl[swapI],true,fl)}}
   bob.style.transform=(!ovr&&$('bc').checked)?`translateY(${-lvl*0.5}px) scale(${1+lvl/500})`:'';
   if(KC.on&&KG){if(curSrc==='v'){if(vd.readyState>=2&&vd.currentTime!==lastT){lastT=vd.currentTime;kDraw()}}else if(keyDirty)kDraw()}
   requestAnimationFrame(frame);
@@ -350,7 +374,7 @@ openDb().then(dbAll).then(rows=>{(rows||[]).sort((a,b)=>a.t-b.t).forEach(o=>{con
   if(files[o.k])files[o.k].push({id:o.id,url:u,v:o.v,t:o.t});
   else if(o.k==='bgimg')setBg(u);
   else if(/^snd_/.test(o.k)&&files[o.k.slice(4)])SND[o.k.slice(4)]=u;
-  else URL.revokeObjectURL(u)});render();setState(base(),true)});
+  else{URL.revokeObjectURL(u);if(/^(idle|talking_i|screaming_i)(_m)?$/.test(o.k)||/_im?$/.test(o.k))dbDel(o.id)}});render();setState(base(),true)});
 /* ---- avatar-only mode ---- */
 const isClean=()=>document.body.classList.contains('clean');
 const setClean=on=>{document.body.classList.toggle('clean',on);try{history.replaceState(null,'',on?'#clean':location.pathname+location.search)}catch(e){}};
@@ -401,7 +425,7 @@ avUI();layout(null);applyKey();hkRender();
 [['sc0',false],['rm',true],['ly',true],['kyc',true],['vol',true],['hk',true]].forEach(([id,d])=>foldable($(id),id,d));
 const allFold=v=>{document.querySelectorAll('.card').forEach(c=>{c.classList.toggle('fold',v);if(c.dataset.fid)FOLD[c.dataset.fid]=v});lsSet('fold',FOLD)};
 $('foa').onclick=()=>allFold(true);$('fob').onclick=()=>allFold(false);
-render();setState('idle',true);frame();
+render();setState(base(),true);frame();
 
 /* ===== i18n (fa/en) ===== */
 const I18N=[
@@ -438,7 +462,8 @@ const I18N=[
 ['چیدمان اواتار','Avatar layout'],['پایین چپ','Bottom left'],['پایین راست','Bottom right'],['بالا چپ','Top left'],['بالا راست','Top right'],['وسط','Center'],
 ['آینه (Mirror)','Mirror'],['اندازه کلیپ (۰ = مثل اواتار)','Size (0 = same as avatar)'],['اندازه','Size'],['افقی','Horizontal'],['عمودی','Vertical'],
 ['کروما کی داخل صفحه','In-page chroma key'],['حذف رنگ سبز اواتار (تصویر پس‌زمینه دیده می‌شه)','Remove the avatar green (background image shows through)'],
-['نمایش تصویر پس‌زمینه','Show background image'],['کلیک برای خاموش','click to turn off'],['میکروفون','Microphone'],['حساسیت میکروفون','Mic sensitivity'],['بستن همه بخش‌ها','Collapse all'],['باز کردن همه','Expand all'],['نسخه آینه (Mirror)','Mirrored version'],["آینه نشه (متن داره)","Don't mirror (has text)"],['حالت عادی','Normal mode'],['اگه اندازه ۱۰۰ باشه، تغییر جا اثری نداره؛ اول اندازه رو کم کنید.','If the size is 100, moving has no effect; reduce the size first.'],['نسخه حالت عادی (بدون دسته)','Normal-mode version (no controller)'],['نسخه آینه‌ی حالت عادی','Mirrored normal-mode version'],['حالت عادی','Normal mode'],['بازنشانی این چیدمان','Reset this layout'],['هر دکمه چیدمان خودش رو نگه می‌داره (اندازه و جا)','Each button keeps its own layout (size and position)'],['روی دکمه کلیک کنید و کلید جدید رو بزنید (Esc لغو، Delete خالی کردن)','Click a button, then press the new key (Esc cancels, Delete clears)'],['خالی کردن همه','Clear all'],['پخش صدای خود ویدیوها (کلیپ‌ها، Thank you، BRB)',"Play the videos' own audio (clips, Thank you, BRB)"],['بلندی صدا','Volume'],['رنگ کلید','Key color'],['شباهت','Similarity'],['نرمی','Smoothness']
+['نمایش تصویر پس‌زمینه','Show background image'],['کلیک برای خاموش','click to turn off'],['میکروفون','Microphone'],['حساسیت میکروفون','Mic sensitivity'],['بستن همه بخش‌ها','Collapse all'],['باز کردن همه','Expand all'],['نسخه آینه (Mirror)','Mirrored version'],["آینه نشه (متن داره)","Don't mirror (has text)"],['حالت عادی','Normal mode'],['اگه اندازه ۱۰۰ باشه، تغییر جا اثری نداره؛ اول اندازه رو کم کنید.','If the size is 100, moving has no effect; reduce the size first.'],['نسخه حالت عادی (بدون دسته)','Normal-mode version (no controller)'],['نسخه آینه‌ی حالت عادی','Mirrored normal-mode version'],['حالت عادی','Normal mode'],['بازنشانی این چیدمان','Reset this layout'],['هر دکمه چیدمان خودش رو نگه می‌داره (اندازه و جا)','Each button keeps its own layout (size and position)'],['روی دکمه کلیک کنید و کلید جدید رو بزنید (Esc لغو، Delete خالی کردن)','Click a button, then press the new key (Esc cancels, Delete clears)'],['خالی کردن همه','Clear all'],['پخش صدای خود ویدیوها (کلیپ‌ها، Thank you، BRB)',"Play the videos' own audio (clips, Thank you, BRB)"],['بلندی صدا','Volume'],['حالت اصلی','Main mode'],['حالت دوم','Second mode'],['ترنزیشن ورود','Enter transition'],['ترنزیشن خروج','Exit transition'],['(اختیاری)','(optional)'],['حرف زدن در','Talking in'],['عکس','images'],['میگو','Shrimp'],
+['کلیپ‌ها و ریکشن‌ها','Clips and reactions'],['سرعت تعویض عکس‌ها (میلی‌ثانیه)','Image swap speed (ms)'],['نسخه آینه‌ی','Mirrored version of'],['نسخه','Version of'],['رنگ کلید','Key color'],['شباهت','Similarity'],['نرمی','Smoothness']
 ];
 const nz=s=>s.replace(/\u200c/g,'');
 const DICT=I18N.map(([a,b])=>[nz(a),b]).sort((x,y)=>y[0].length-x[0].length);

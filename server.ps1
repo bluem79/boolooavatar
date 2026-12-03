@@ -140,7 +140,7 @@ public class BServer
         if (!int.TryParse(s, out n)) n = 1;
         n = n - 1;
         if (n < 0) n = 0;
-        if (n > 9) n = 9;
+        if (n > 14) n = 14;
         return n;
     }
 

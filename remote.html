@@ -20,12 +20,12 @@ button{cursor:pointer}button:active{background:var(--ac);color:#fff}
 <small id="cs"></small><br><small id="st">کد اتاق رو همون کدی بذارید که توی صفحه اصلی نوشتید.</small>
 <div class="g" id="gs"></div>
 <h3>🎬 کلیپ‌ها</h3><div class="g" id="gc"></div>
-<button id="pl">🎮 روشن/خاموش حالت بازی</button>
+<button id="pl">🦐 روشن/خاموش حالت دوم</button>
 <details><summary>ویرایش برچسب‌ها</summary><div class="g" id="ed" style="margin-top:8px"></div></details>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let C=Array.from({length:10},(_,i)=>'کلیپ '+(i+1)),room='';
+let C=Array.from({length:15},(_,i)=>'کلیپ '+(i+1)),room='';
 try{Object.assign(C,JSON.parse(localStorage.getItem('rcl'))||[]);room=localStorage.getItem('rt')||''}catch(e){}
 const q=new URLSearchParams(location.search).get('room');if(q)room=q;
 $('rt').value=room;
@@ -101,7 +101,7 @@ const I18N=[
 ['به سرور وصلم ولی صفحه اصلی پیدا نشد (کد اتاق یکی باشه و صفحه اصلی باز و متصل باشه)','Connected to the server but the main page was not found (use the same room code and keep the main page open and connected)'],
 ['به کامپیوتر وصلم ولی صفحه اصلی باز نیست','Connected to the computer but the main page is not open'],
 ['به کامپیوتر وصل نیستم','Not connected to the computer'],['هنوز به سرور وصل نیستم','Not connected to the server yet'],
-['ارسال شد','Sent'],['خطا','Error'],['ریموت','Remote'],['پایین چپ','Bottom left'],['پایین راست','Bottom right'],['وسط','Center'],['میکروفون','Microphone'],['پس‌زمینه','Background']
+['ارسال شد','Sent'],['خطا','Error'],['ریموت','Remote'],['روشن/خاموش حالت دوم','Toggle second mode'],['پایین چپ','Bottom left'],['پایین راست','Bottom right'],['وسط','Center'],['میکروفون','Microphone'],['پس‌زمینه','Background']
 ];
 const nz=s=>s.replace(/\u200c/g,'');
 const DICT=I18N.map(([a,b])=>[nz(a),b]).sort((x,y)=>y[0].length-x[0].length);
